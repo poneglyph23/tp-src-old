@@ -1,0 +1,26 @@
+name: npm-trusted-publish
+# The INTENDED path: publish via OIDC trusted publishing, no long-lived token.
+# Requires you to have configured this repo as a trusted publisher for the
+# package on npmjs.com first (see TESTPLAN.md step 1).
+on:
+  workflow_dispatch:
+  push:
+    tags: ["v*"]
+
+permissions:
+  id-token: write   # OIDC token for npm
+  contents: read
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          registry-url: "https://registry.npmjs.org"
+      # Recent npm supports OIDC trusted publishing with no NODE_AUTH_TOKEN.
+      - run: npm install -g npm@11.6.2
+      - run: npm version --no-git-tag-version 0.0.${{ github.run_id }}
+      - run: npm publish --provenance --access public
